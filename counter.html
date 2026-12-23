@@ -54,4 +54,153 @@
       position: fixed; inset: 0; background: #0d2c22; display: flex;
       align-items: center; justify-content: center; z-index: 999;
     }
-    .pin-box {
+    .pin-box { background: #123c2c; border: 2px solid #ef713e; padding: 28px; border-radius: 16px; text-align: center; width: 300px; }
+    .pin-box input {
+      width: 100%; padding: 12px; font-size: 1.25rem; text-align: center;
+      border-radius: 8px; border: 1px solid #45624e; background: #0d2c22; color: #fff4df; margin: 14px 0;
+    }
+  </style>
+</head>
+<body>
+
+<div id="pin-screen">
+  <div class="pin-box">
+    <h2 style="margin-top:0;font-family:Georgia,serif;color:#ef713e;">Urban Chai Churi</h2>
+    <p style="color:#c8d0c5;font-size:0.9rem;">Enter Counter Staff PIN</p>
+    <input type="password" id="pin-input" placeholder="••••" inputmode="numeric" onkeydown="if(event.key==='Enter')unlockCounter()" />
+    <button class="btn" style="width:100%;background:#ef713e;color:#17291e;font-weight:800;" onclick="unlockCounter()">Open Counter</button>
+  </div>
+</div>
+
+<header>
+  <h1>Urban Chai Churi — Front Counter</h1>
+  <div style="display:flex;align-items:center;gap:8px;">
+    <button class="tab-btn" onclick="playDing()">Test Sound</button>
+    <span class="badge" id="live-status">● Live</span>
+  </div>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" id="tab-active" onclick="setFilter('active')">Active Orders</button>
+  <button class="tab-btn" id="tab-completed" onclick="setFilter('completed')">Completed Today</button>
+</div>
+
+<div class="grid" id="orders-grid"></div>
+
+<script>
+  const SUPABASE_URL = "https://glhsxxmudpqblotxneds.supabase.co";
+  const SUPABASE_ANON_KEY = "sb_publishable_xdZYqxh45A98xq9PzeSO9g_V-lSlZlh";
+  const STAFF_PIN = "1234";
+
+  const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  let allOrders = [];
+  let currentFilter = 'active';
+
+  function playDing() {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(880, ctx.currentTime);
+    osc.frequency.setValueAtTime(1174.66, ctx.currentTime + 0.15);
+    gain.gain.setValueAtTime(0.4, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.6);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.6);
+  }
+
+  function unlockCounter() {
+    if (document.getElementById('pin-input').value === STAFF_PIN) {
+      document.getElementById('pin-screen').style.display = 'none';
+      playDing();
+      loadOrders();
+      subscribeLive();
+    } else {
+      alert('Wrong PIN');
+    }
+  }
+
+  function setFilter(f) {
+    currentFilter = f;
+    document.getElementById('tab-active').classList.toggle('active', f === 'active');
+    document.getElementById('tab-completed').classList.toggle('active', f === 'completed');
+    renderOrders();
+  }
+
+  async function loadOrders() {
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
+    const { data, error } = await db
+      .from('orders')
+      .select('*')
+      .gte('created_at', todayStart.toISOString())
+      .order('created_at', { ascending: false });
+
+    if (!error && data) {
+      allOrders = data;
+      renderOrders();
+    }
+  }
+
+  function subscribeLive() {
+    db.channel('orders-channel')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'orders' }, payload => {
+        allOrders.unshift(payload.new);
+        playDing();
+        renderOrders();
+      })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'orders' }, payload => {
+        const idx = allOrders.findIndex(o => o.id === payload.new.id);
+        if (idx !== -1) allOrders[idx] = payload.new;
+        renderOrders();
+      })
+      .subscribe();
+  }
+
+  async function updateOrder(id, updates) {
+    await db.from('orders').update(updates).eq('id', id);
+  }
+
+  function renderOrders() {
+    const grid = document.getElementById('orders-grid');
+    const filtered = allOrders.filter(o =>
+      currentFilter === 'active' ? o.status !== 'Completed' : o.status === 'Completed'
+    );
+
+    if (!filtered.length) {
+      grid.innerHTML = `<p style="color:#c8d0c5;">No ${currentFilter} orders right now.</p>`;
+      return;
+    }
+
+    grid.innerHTML = filtered.map(order => {
+      const time = new Date(order.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const itemsHtml = (order.items || []).map(i =>
+        `<div class="item-row"><span>${i.qty} × ${i.name}</span><span>₹${i.qty * i.price}</span></div>`
+      ).join('');
+
+      return `
+        <div class="card ${order.status}">
+          <div class="card-top">
+            <span class="order-no">#${order.order_number}</span>
+            <span class="table-tag">${order.table_number}</span>
+          </div>
+          <div class="meta">${time} • ${order.customer_name || 'Guest'} • Status: <b>${order.status}</b></div>
+          <div class="items">${itemsHtml}</div>
+          <div class="total-row"><span>Total</span><span>₹${order.total_amount}</span></div>
+          <div>
+            <span class="pay-pill ${order.payment_status}">${order.payment_method} (${order.payment_status})</span>
+          </div>
+          <div class="actions">
+            ${order.status === 'New' ? `<button class="btn btn-ready" onclick="updateOrder(${order.id}, {status:'Ready'})">Mark Ready</button>` : ''}
+            ${order.payment_status !== 'Paid' ? `<button class="btn btn-paid" onclick="updateOrder(${order.id}, {payment_status:'Paid'})">Mark Paid</button>` : ''}
+            ${order.status !== 'Completed' ? `<button class="btn btn-done" onclick="updateOrder(${order.id}, {status:'Completed'})">Complete</button>` : ''}
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+</script>
+</body>
+</html>
