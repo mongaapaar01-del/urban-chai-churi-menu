@@ -166,6 +166,233 @@ footer strong{color:var(--cream);font-family:Georgia,serif;font-size:18px}
 
 <section class="section"><h2>Desi Ghee Churi</h2><div class="items"><div class="item"><span class="name">Desi Ghee Churi</span><span class="price">₹75</span></div><div class="item"><span class="name">Dry Fruit Desi Ghee Churi</span><span class="price">₹90</span></div></div></section>
 </main>
-<footer><strong>Urban Chai Churi</strong><br>Fatehabad · We Serve Quality<br><br><span>To place your order, please visit the front desk.</span></footer>
+<footer><strong>Urban Chai Churi</strong><br>Fatehabad · We Serve Quality<br><br><span> Select your items,choose your table number,and place your order directly from your phone.</span></footer>
+<script>
+const SUPABASE_URL = "https://glhsxxmudpqblotxneds.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_xdZYqxh45A98xq9PzeSO9g_V-lSlZlh";
+const UPI_ID = "urban.fatehabad95@kotak";
+const PAYEE_NAME = "Urban Chai Churi";
+
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const cart = {};
+let selectedPay = "Pay Now (UPI)";
+let selectedTable = new URLSearchParams(window.location.search).get("table") || "";
+let customerName = "";
+let upiRef = "";
+
+document.querySelectorAll(".item").forEach((el, idx) => {
+  const nameEl = el.querySelector(".name");
+  const priceEl = el.querySelector(".price");
+  if (!nameEl || !priceEl) return;
+
+  const baseName = nameEl.childNodes[0].textContent.trim();
+  const nums = (priceEl.textContent.match(/\d+/g) || []).map(Number);
+  const ctrl = document.createElement("div");
+  ctrl.className = "ctrl";
+
+  let variants = [];
+  if (nums.length === 1) {
+    variants = [{ label: "+ Add", fullName: baseName, price: nums[0] }];
+  } else if (nums.length === 2) {
+    variants = [
+      { label: "M ₹" + nums[0], fullName: baseName + " (M)", price: nums[0] },
+      { label: "L ₹" + nums[1], fullName: baseName + " (L)", price: nums[1] }
+    ];
+  } else if (nums.length === 3) {
+    variants = [
+      { label: "Reg ₹" + nums[0], fullName: baseName + " (Reg)", price: nums[0] },
+      { label: "Med ₹" + nums[1], fullName: baseName + " (Med)", price: nums[1] },
+      { label: "Lrg ₹" + nums[2], fullName: baseName + " (Lrg)", price: nums[2] }
+    ];
+  }
+
+  priceEl.style.display = "none";
+  variants.forEach((v, vIdx) => {
+    const key = "i_" + idx + "_" + vIdx;
+    const btn = document.createElement("button");
+    btn.className = "add-btn";
+    btn.id = "btn_" + key;
+    btn.textContent = v.label;
+    btn.onclick = () => addItem(key, v.fullName, v.price);
+    ctrl.appendChild(btn);
+  });
+  el.appendChild(ctrl);
+});
+
+function addItem(key, name, price) {
+  if (!cart[key]) cart[key] = { name, price, qty: 0 };
+  cart[key].qty++;
+  syncUI();
+}
+
+function changeQty(key, delta) {
+  if (!cart[key]) return;
+  cart[key].qty += delta;
+  if (cart[key].qty <= 0) delete cart[key];
+  syncUI();
+  if (document.getElementById("cart-modal").style.display === "flex") renderCheckout();
+}
+
+function syncUI() {
+  let count = 0, total = 0;
+  Object.values(cart).forEach(i => { count += i.qty; total += i.qty * i.price; });
+  document.querySelectorAll(".add-btn").forEach(b => b.classList.remove("has"));
+  Object.keys(cart).forEach(k => {
+    const b = document.getElementById("btn_" + k);
+    if (b) b.classList.add("has");
+  });
+  const bar = document.getElementById("cart-bar");
+  if (count > 0) {
+    bar.style.display = "flex";
+    document.getElementById("cart-summary").textContent = `${count} Item${count > 1 ? "s" : ""} · ₹${total}`;
+  } else {
+    bar.style.display = "none";
+    closeCart();
+  }
+}
+
+function openCart() {
+  document.getElementById("cart-modal").style.display = "flex";
+  renderCheckout();
+}
+
+function closeCart() {
+  document.getElementById("cart-modal").style.display = "none";
+}
+
+function buildUpiUrl(total) {
+  const note = encodeURIComponent(`Urban Chai Churi - ${selectedTable || "Order"}`);
+  return `upi://pay?pa=${encodeURIComponent(UPI_ID)}&pn=${encodeURIComponent(PAYEE_NAME)}&am=${total}&cu=INR&tn=${note}`;
+}
+
+function launchUpiApp(total) {
+  window.location.href = buildUpiUrl(total);
+}
+
+function copyUpiId() {
+  navigator.clipboard?.writeText(UPI_ID);
+  const el = document.getElementById("copy-msg");
+  if (el) { el.textContent = "Copied!"; setTimeout(() => el.textContent = "Copy", 1500); }
+}
+
+function renderCheckout() {
+  const entries = Object.entries(cart);
+  let total = 0;
+  const lines = entries.map(([k, i]) => {
+    total += i.qty * i.price;
+    return `<div class="cart-line">
+      <div><b>${i.name}</b><br><small style="color:#c8d0c5">₹${i.price} each</small></div>
+      <div class="qty-box">
+        <button onclick="changeQty('${k}',-1)">−</button>
+        <span>${i.qty}</span>
+        <button onclick="changeQty('${k}',1)">+</button>
+      </div>
+    </div>`;
+  }).join("");
+
+  const tableOpts = ["", "Table 1", "Table 2", "Table 3", "Table 4", "Table 5", "Table 6", "Table 7", "Table 8", "Takeaway"]
+    .map(t => `<option value="${t}" ${selectedTable === t ? "selected" : ""}>${t || "-- Select Table / Takeaway --"}</option>`).join("");
+
+  const isUpi = selectedPay === "Pay Now (UPI)";
+  const qrImgUrl = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(buildUpiUrl(total))}`;
+
+  const upiBox = isUpi ? `
+    <div style="background:#0d2c22;border:1px solid #ef713e;border-radius:12px;padding:12px;margin-top:10px;text-align:center">
+      <button type="button" onclick="launchUpiApp(${total})" style="width:100%;padding:12px;border-radius:9px;border:none;background:#22c55e;color:#052e16;font-weight:800;font-size:14px;cursor:pointer">
+        1. Pay ₹${total} via GPay / PhonePe / Paytm
+      </button>
+      <div style="margin:10px auto 6px;background:#fff;padding:6px;border-radius:8px;display:inline-block">
+        <img src="${qrImgUrl}" alt="Scan to Pay ₹${total}" style="width:140px;height:140px;display:block">
+      </div>
+      <div style="font-size:12px;color:#c8d0c5;margin-bottom:8px">
+        UPI ID: <b style="color:#fff4df">${UPI_ID}</b>
+        <button type="button" id="copy-msg" onclick="copyUpiId()" style="margin-left:6px;padding:2px 8px;border-radius:6px;border:1px solid #45624e;background:#123c2c;color:#ef713e;font-size:11px;cursor:pointer">Copy</button>
+      </div>
+      <div class="field" style="margin:8px 0 0;text-align:left">
+        <label>2. Enter Last 4 Digits of UPI Ref / UTR *</label>
+        <input id="upi-ref" maxlength="12" inputmode="numeric" placeholder="e.g. 4829" value="${upiRef}" oninput="upiRef=this.value">
+      </div>
+    </div>
+  ` : "";
+
+  document.getElementById("modal-content").innerHTML = `
+    <div class="modal-head">
+      <h3>Your Order</h3>
+      <button class="close-btn" onclick="closeCart()">×</button>
+    </div>
+    ${lines}
+    <div style="display:flex;justify-content:space-between;font-weight:800;font-size:18px;margin:14px 0">
+      <span>Total Payable</span><span style="color:#ef713e">₹${total}</span>
+    </div>
+    <div class="field">
+      <label>Table Number *</label>
+      <select id="tbl-select" onchange="selectedTable=this.value">${tableOpts}</select>
+    </div>
+    <div class="field">
+      <label>Your Name (Optional)</label>
+      <input id="cust-name" placeholder="e.g. Apaar" value="${customerName}" oninput="customerName=this.value">
+    </div>
+    <div class="field">
+      <label>Payment Option</label>
+      <div class="pay-opts">
+        <div class="pay-opt ${isUpi?'active':''}" onclick="selectedPay='Pay Now (UPI)';renderCheckout()">Pay Now (UPI)<br><small style="font-weight:400;color:#c8d0c5">GPay / PhonePe / QR</small></div>
+        <div class="pay-opt ${!isUpi?'active':''}" onclick="selectedPay='Pay at Counter';renderCheckout()">Pay at Counter<br><small style="font-weight:400;color:#c8d0c5">Cash / QR at Desk</small></div>
+      </div>
+      ${upiBox}
+    </div>
+    <button class="place-btn" id="submit-btn" onclick="submitOrder(${total})">
+      ${isUpi ? "Confirm Payment & Place Order · ₹" + total : "Place Order · ₹" + total}
+    </button>
+  `;
+}
+
+async function submitOrder(total) {
+  if (!selectedTable) { alert("Please select your Table Number or Takeaway."); return; }
+  if (selectedPay === "Pay Now (UPI)" && upiRef.trim().length < 4) {
+    alert("Please complete the UPI payment and enter the last 4 digits of your UPI Ref / UTR number.");
+    return;
+  }
+
+  const btn = document.getElementById("submit-btn");
+  btn.disabled = true;
+  btn.textContent = "Sending to Counter...";
+
+  const payLabel = selectedPay === "Pay Now (UPI)"
+    ? `UPI Online (Ref: ${upiRef.trim()})`
+    : "Pay at Counter";
+
+  const itemsList = Object.values(cart).map(i => ({ name: i.name, price: i.price, qty: i.qty }));
+  const { data, error } = await db.from("orders").insert([{
+    table_number: selectedTable,
+    customer_name: customerName.trim() || null,
+    payment_method: payLabel,
+    payment_status: "Pending",
+    items: itemsList,
+    total_amount: total,
+    status: "New"
+  }]).select().single();
+
+  if (error) {
+    alert("Could not place order: " + error.message);
+    btn.disabled = false;
+    btn.textContent = "Place Order · ₹" + total;
+    return;
+  }
+
+  Object.keys(cart).forEach(k => delete cart[k]);
+  upiRef = "";
+  syncUI();
+  document.getElementById("cart-modal").style.display = "flex";
+  document.getElementById("modal-content").innerHTML = `
+    <div class="success-box">
+      <div style="font-size:44px">✅</div>
+      <h3 style="font-family:Georgia,serif;color:#ef713e;margin:6px 0">Order Sent to Kitchen!</h3>
+      <div class="order-badge">#${data.order_number}</div>
+      <p style="color:#c8d0c5;font-size:14px"><b>${data.table_number}</b> · Total: <b>₹${data.total_amount}</b><br>Payment: ${data.payment_method}</p>
+      <button class="place-btn" onclick="closeCart()">Back to Menu</button>
+    </div>
+  `;
+}
+</script>
 </body>
 </html>
