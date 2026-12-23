@@ -346,10 +346,10 @@ function renderCheckout() {
     </div>
     <div class="field">
       <label>Table Number *</label>
-      <select id="tbl-select" onchange="selectedTable=this.value">${tableOpts}</select>
+      <input id="tbl-input" class="ctrl" type="text" placeholder="Enter your table no. (e.g. 1, 2, 3)" value="${selectedTable}" oninput="selectedTable=this.value"> 
     </div>
     <div class="field">
-      <label>Your Name (Optional)</label>
+      <label>Your Name *</label>
       <input id="cust-name" placeholder="e.g. Apaar" value="${customerName}" oninput="customerName=this.value">
     </div>
     <div class="field">
@@ -368,6 +368,7 @@ function renderCheckout() {
 
 async function submitOrder(total) {
   if (!selectedTable) { alert("Please select your Table Number or Takeaway."); return; }
+  if (!customerName.trim()) { alert("Please enter your name."); return; }
   if (selectedPay === "Pay Now (UPI)" && upiRef.trim().length < 4) {
     alert("Please complete the UPI payment and enter the last 4 digits of your UPI Ref / UTR number.");
     return;
@@ -378,8 +379,10 @@ async function submitOrder(total) {
   btn.textContent = "Sending to Counter...";
 
   const payLabel = selectedPay === "Pay Now (UPI)"
-    ? `UPI Online (Ref: ${upiRef.trim()})`
-    : "Pay at Counter";
+  ? `UPI Online (Ref: ${upiRef.trim()})`
+  : "Pay at Counter";
+    
+
 
   const itemsList = Object.values(cart).map(i => ({ name: i.name, price: i.price, qty: i.qty }));
   const { data, error } = await db.from("orders").insert([{
