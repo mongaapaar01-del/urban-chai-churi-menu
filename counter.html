@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Urban Chai Churi — Front Counter</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #0d2c22; color: #fff4df; }
+    header {
+      background: #123c2c; padding: 14px 20px; border-bottom: 3px solid #ef713e;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+    }
+    header h1 { margin: 0; font-size: 1.25rem; font-family: Georgia, serif; color: #fff4df; }
+    .badge { background: #16a34a; color: #fff; padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; }
+    .tabs { display: flex; gap: 8px; padding: 12px 20px; background: #102f24; border-bottom: 1px solid rgba(255,244,223,.15); }
+    .tab-btn {
+      padding: 8px 16px; border: 1px solid #45624e; border-radius: 20px; cursor: pointer;
+      background: transparent; color: #fff4df; font-weight: 600; font-size: 0.85rem;
+    }
+    .tab-btn.active { background: #ef713e; border-color: #ef713e; color: #17291e; }
+    .grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 16px; padding: 20px;
+    }
+    .card {
+      background: #123c2c; border-radius: 12px; padding: 16px;
+      border-left: 6px solid #ef713e; box-shadow: 0 4px 14px rgba(0,0,0,0.4);
+    }
+    .card.Ready { border-left-color: #22c55e; }
+    .card.Completed { border-left-color: #71717a; opacity: 0.72; }
+    .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .order-no { font-size: 1.45rem; font-weight: 900; color: #ef713e; }
+    .table-tag { background: #0d2c22; border: 1px solid #45624e; padding: 4px 10px; border-radius: 8px; font-weight: 700; }
+    .meta { font-size: 0.82rem; color: #c8d0c5; margin-bottom: 10px; }
+    .items { border-top: 1px dotted rgba(255,244,223,.2); border-bottom: 1px dotted rgba(255,244,223,.2); padding: 10px 0; margin: 10px 0; }
+    .item-row { display: flex; justify-content: space-between; margin: 5px 0; font-size: 0.96rem; }
+    .total-row { display: flex; justify-content: space-between; font-weight: 800; font-size: 1.1rem; margin-top: 8px; }
+    .pay-pill {
+      display: inline-block; padding: 4px 9px; border-radius: 6px; font-size: 0.78rem; font-weight: 700;
+      background: rgba(239,113,62,.2); color: #ef713e; margin-top: 8px;
+    }
+    .pay-pill.Paid { background: #14532d; color: #86efac; }
+    .actions { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+    .btn {
+      flex: 1; padding: 10px; border: none; border-radius: 8px; font-weight: 700;
+      cursor: pointer; font-size: 0.88rem;
+    }
+    .btn-ready { background: #2563eb; color: #fff; }
+    .btn-paid { background: #16a34a; color: #fff; }
+    .btn-done { background: #52525b; color: #fff; }
+    #pin-screen {
+      position: fixed; inset: 0; background: #0d2c22; display: flex;
+      align-items: center; justify-content: center; z-index: 999;
+    }
+    .pin-box {
