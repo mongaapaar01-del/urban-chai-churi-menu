@@ -6,7 +6,7 @@
   <title>Urban Chai Churi — Front Counter</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    *, *::before, *::after { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: #0d2c22; color: #fff4df; }
     header {
       background: #123c2c; padding: 14px 20px; border-bottom: 3px solid #ef713e;
@@ -14,7 +14,10 @@
     }
     header h1 { margin: 0; font-size: 1.25rem; font-family: Georgia, serif; color: #fff4df; }
     .badge { background: #16a34a; color: #fff; padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; }
-    .tabs { display: flex; gap: 8px; padding: 12px 20px; background: #102f24; border-bottom: 1px solid rgba(255,244,223,.15); }
+    .tabs {
+      display: flex; gap: 8px; padding: 12px 20px; background: #102f24;
+      border-bottom: 1px solid rgba(255,244,223,.15); flex-wrap: wrap;
+    }
     .tab-btn {
       padding: 8px 16px; border: 1px solid #45624e; border-radius: 20px; cursor: pointer;
       background: transparent; color: #fff4df; font-weight: 600; font-size: 0.85rem;
@@ -50,6 +53,9 @@
     .btn-ready { background: #2563eb; color: #fff; }
     .btn-paid { background: #16a34a; color: #fff; }
     .btn-done { background: #52525b; color: #fff; }
+    .btn-save { background: #22c55e; color: #052e16; }
+    .btn-del { background: #dc2626; color: #fff; }
+    .btn-toggle { background: #0d2c22; color: #fff4df; border: 1px solid #45624e; }
     #pin-screen {
       position: fixed; inset: 0; background: #0d2c22; display: flex;
       align-items: center; justify-content: center; z-index: 999;
@@ -59,6 +65,27 @@
       width: 100%; padding: 12px; font-size: 1.25rem; text-align: center;
       border-radius: 8px; border: 1px solid #45624e; background: #0d2c22; color: #fff4df; margin: 14px 0;
     }
+
+    #menu-manager { display: none; padding: 20px; max-width: 1180px; margin: 0 auto; }
+    .menu-form-box {
+      background: #123c2c; border: 1px solid #45624e; border-radius: 14px; padding: 16px; margin-bottom: 18px;
+    }
+    .menu-form-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 10px;
+    }
+    .inp {
+      width: 100%; padding: 9px 11px; border-radius: 8px; border: 1px solid #45624e;
+      background: #0d2c22; color: #fff4df; font-size: 0.9rem;
+    }
+    .menu-toolbar {
+      display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-bottom: 14px;
+    }
+    .menu-table-wrap { overflow-x: auto; background: #123c2c; border-radius: 12px; border: 1px solid #45624e; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { padding: 10px; border-bottom: 1px solid rgba(255,244,223,.12); text-align: left; vertical-align: middle; }
+    th { background: #102f24; color: #ef713e; font-size: 0.82rem; }
+    td .inp { padding: 6px 8px; font-size: 0.84rem; min-width: 72px; }
+    .status-msg { font-size: 0.88rem; color: #86efac; min-height: 20px; margin-top: 8px; }
   </style>
 </head>
 <body>
@@ -83,9 +110,59 @@
 <div class="tabs">
   <button class="tab-btn active" id="tab-active" onclick="setFilter('active')">Active Orders</button>
   <button class="tab-btn" id="tab-completed" onclick="setFilter('completed')">Completed Today</button>
+  <button class="tab-btn" id="tab-menu" onclick="setFilter('menu')">Edit Menu</button>
 </div>
 
 <div class="grid" id="orders-grid"></div>
+
+<section id="menu-manager">
+  <div class="menu-form-box">
+    <h3 style="margin:0;color:#ef713e;font-family:Georgia,serif;">Add New Menu Item</h3>
+    <div class="menu-form-grid">
+      <input class="inp" id="new-category" placeholder="Category (e.g. Chai, Pizza)" list="category-list" />
+      <datalist id="category-list">
+        <option value="Chai"><option value="Lassi"><option value="Hot Coffee"><option value="Hot Milk">
+        <option value="Cold Coffee"><option value="Shakespeare (Shakes)"><option value="Mocktail & Mojito">
+        <option value="Sandwich"><option value="Pasta"><option value="Subs & Snacks"><option value="Sides">
+        <option value="Burgers"><option value="Wraps"><option value="Subway"><option value="Poha Special">
+        <option value="Ice Cream"><option value="Maggie"><option value="Momos"><option value="Healthy Feast">
+        <option value="Pizza · Single Topping"><option value="Pizza · Double Topping">
+        <option value="Pizza · Multiple Topping"><option value="Simple Veg Pizza">
+        <option value="Dessert"><option value="Desi Ghee Churi">
+      </datalist>
+      <input class="inp" id="new-name" placeholder="Item Name *" />
+      <input class="inp" id="new-reg" type="number" placeholder="Reg ₹ (optional)" />
+      <input class="inp" id="new-med" type="number" placeholder="Med / Base ₹ *" />
+      <input class="inp" id="new-lrg" type="number" placeholder="Large ₹ (optional)" />
+      <input class="inp" id="new-note" placeholder="Note (optional)" />
+      <button class="btn btn-save" onclick="addMenuItem()">+ Add Item</button>
+    </div>
+    <div class="status-msg" id="menu-status"></div>
+  </div>
+
+  <div class="menu-toolbar">
+    <input class="inp" id="menu-search" style="max-width:340px;" placeholder="Search item or category..." oninput="renderMenuTable()" />
+    <button class="tab-btn" onclick="loadMenuItems()">Refresh Menu</button>
+  </div>
+
+  <div class="menu-table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Category</th>
+          <th>Item Name</th>
+          <th>Reg ₹</th>
+          <th>Med / Base ₹</th>
+          <th>Large ₹</th>
+          <th>Note</th>
+          <th>Stock</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="menu-tbody"></tbody>
+    </table>
+  </div>
+</section>
 
 <script>
   const SUPABASE_URL = "https://glhsxxmudpqblotxneds.supabase.co";
@@ -94,7 +171,19 @@
 
   const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
   let allOrders = [];
+  let menuItems = [];
   let currentFilter = 'active';
+  let lastResetKey = getISTDateKey();
+
+  function getISTDateKey() {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
+  }
+
+  function getStartOfTodayIST() {
+    const [y, m, d] = getISTDateKey().split('-').map(Number);
+    const istMidnightAsUTC = Date.UTC(y, m - 1, d, 0, 0, 0) - (5.5 * 60 * 60 * 1000);
+    return new Date(istMidnightAsUTC).toISOString();
+  }
 
   function playDing() {
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -116,7 +205,15 @@
       document.getElementById('pin-screen').style.display = 'none';
       playDing();
       loadOrders();
+      loadMenuItems();
       subscribeLive();
+      setInterval(() => {
+        const nowKey = getISTDateKey();
+        if (nowKey !== lastResetKey) {
+          lastResetKey = nowKey;
+          loadOrders();
+        }
+      }, 30000);
     } else {
       alert('Wrong PIN');
     }
@@ -126,16 +223,21 @@
     currentFilter = f;
     document.getElementById('tab-active').classList.toggle('active', f === 'active');
     document.getElementById('tab-completed').classList.toggle('active', f === 'completed');
-    renderOrders();
+    document.getElementById('tab-menu').classList.toggle('active', f === 'menu');
+
+    const isMenu = f === 'menu';
+    document.getElementById('orders-grid').style.display = isMenu ? 'none' : 'grid';
+    document.getElementById('menu-manager').style.display = isMenu ? 'block' : 'none';
+
+    if (isMenu) renderMenuTable();
+    else renderOrders();
   }
 
   async function loadOrders() {
-    const todayStart = new Date();
-    todayStart.setHours(0, 0, 0, 0);
     const { data, error } = await db
       .from('orders')
       .select('*')
-      .gte('created_at', todayStart.toISOString())
+      .gte('created_at', getStartOfTodayIST())
       .order('created_at', { ascending: false });
 
     if (!error && data) {
@@ -149,18 +251,29 @@
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'orders' }, payload => {
         allOrders.unshift(payload.new);
         playDing();
-        renderOrders();
+        if (currentFilter !== 'menu') renderOrders();
       })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'orders' }, payload => {
         const idx = allOrders.findIndex(o => o.id === payload.new.id);
         if (idx !== -1) allOrders[idx] = payload.new;
-        renderOrders();
+        if (currentFilter !== 'menu') renderOrders();
+      })
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'orders' }, payload => {
+        allOrders = allOrders.filter(o => o.id !== payload.old.id);
+        if (currentFilter !== 'menu') renderOrders();
       })
       .subscribe();
   }
 
   async function updateOrder(id, updates) {
     await db.from('orders').update(updates).eq('id', id);
+  }
+
+  async function deleteOrder(id) {
+    if (!confirm('Is order ko delete karna hai?')) return;
+    await db.from('orders').delete().eq('id', id);
+    allOrders = allOrders.filter(o => o.id !== id);
+    renderOrders();
   }
 
   function renderOrders() {
@@ -175,7 +288,9 @@
     }
 
     grid.innerHTML = filtered.map(order => {
-      const time = new Date(order.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const time = new Date(order.created_at).toLocaleTimeString('en-IN', {
+        timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit'
+      });
       const itemsHtml = (order.items || []).map(i =>
         `<div class="item-row"><span>${i.qty} × ${i.name}</span><span>₹${i.qty * i.price}</span></div>`
       ).join('');
@@ -196,10 +311,179 @@
             ${order.status === 'New' ? `<button class="btn btn-ready" onclick="updateOrder(${order.id}, {status:'Ready'})">Mark Ready</button>` : ''}
             ${order.payment_status !== 'Paid' ? `<button class="btn btn-paid" onclick="updateOrder(${order.id}, {payment_status:'Paid'})">Mark Paid</button>` : ''}
             ${order.status !== 'Completed' ? `<button class="btn btn-done" onclick="updateOrder(${order.id}, {status:'Completed'})">Complete</button>` : ''}
+            <button class="btn btn-del" onclick="deleteOrder(${order.id})">Delete</button>
           </div>
         </div>
       `;
     }).join('');
+  }
+
+  function setMenuStatus(msg, isErr = false) {
+    const el = document.getElementById('menu-status');
+    el.style.color = isErr ? '#fca5a5' : '#86efac';
+    el.textContent = msg;
+  }
+
+  function parseIntOrNull(val) {
+    const trimmed = String(val ?? '').trim();
+    if (!trimmed) return null;
+    const n = Number(trimmed);
+    return Number.isFinite(n) ? Math.round(n) : null;
+  }
+
+  function escapeAttr(str) {
+    return String(str ?? '').replace(/"/g, '"').replace(/</g, '<');
+  }
+
+  async function loadMenuItems() {
+    const { data, error } = await db
+      .from('menu_items')
+      .select('*')
+      .order('sort_order', { ascending: true })
+      .order('id', { ascending: true });
+
+    if (error) {
+      setMenuStatus('Failed to load menu: ' + error.message, true);
+      return;
+    }
+    menuItems = data || [];
+    renderMenuTable();
+  }
+
+  function renderMenuTable() {
+    const q = (document.getElementById('menu-search').value || '').trim().toLowerCase();
+    const tbody = document.getElementById('menu-tbody');
+
+    const rows = menuItems.filter(item =>
+      !q ||
+      item.name.toLowerCase().includes(q) ||
+      item.category.toLowerCase().includes(q)
+    );
+
+    if (!rows.length) {
+      tbody.innerHTML = `<tr><td colspan="8" style="color:#c8d0c5;">No matching menu items.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = rows.map(item => `
+      <tr data-id="${item.id}">
+        <td><input class="inp cat-inp" value="${escapeAttr(item.category)}" /></td>
+        <td><input class="inp name-inp" value="${escapeAttr(item.name)}" /></td>
+        <td><input class="inp reg-inp" type="number" value="${item.price_regular ?? ''}" /></td>
+        <td><input class="inp med-inp" type="number" value="${item.price_medium ?? ''}" /></td>
+        <td><input class="inp lrg-inp" type="number" value="${item.price_large ?? ''}" /></td>
+        <td><input class="inp note-inp" value="${escapeAttr(item.note || '')}" /></td>
+        <td>
+          <button class="btn btn-toggle" onclick="toggleStock(${item.id}, ${!item.is_available})">
+            ${item.is_available ? 'In Stock' : 'Sold Out'}
+          </button>
+        </td>
+        <td style="display:flex;gap:6px;">
+          <button class="btn btn-save" onclick="saveMenuRow(${item.id})">Save</button>
+          <button class="btn btn-del" onclick="deleteMenuItem(${item.id})">Delete</button>
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  async function addMenuItem() {
+    const category = document.getElementById('new-category').value.trim();
+    const name = document.getElementById('new-name').value.trim();
+    const price_regular = parseIntOrNull(document.getElementById('new-reg').value);
+    const price_medium = parseIntOrNull(document.getElementById('new-med').value);
+    const price_large = parseIntOrNull(document.getElementById('new-lrg').value);
+    const note = document.getElementById('new-note').value.trim();
+
+    if (!category || !name || price_medium === null) {
+      setMenuStatus('Category, Item Name, aur Med/Base Price zaroori hai.', true);
+      return;
+    }
+
+    const maxSort = menuItems.reduce((m, x) => Math.max(m, x.sort_order || 0), 0);
+    const { data, error } = await db
+      .from('menu_items')
+      .insert([{
+        category, name, price_regular, price_medium, price_large, note,
+        is_available: true, sort_order: maxSort + 1
+      }])
+      .select()
+      .single();
+
+    if (error) {
+      setMenuStatus('Add failed: ' + error.message, true);
+      return;
+    }
+
+    menuItems.push(data);
+    ['new-name', 'new-reg', 'new-med', 'new-lrg', 'new-note'].forEach(id => {
+      document.getElementById(id).value = '';
+    });
+    setMenuStatus(`Added "${name}" to menu.`);
+    renderMenuTable();
+  }
+
+  async function saveMenuRow(id) {
+    const tr = document.querySelector(`tr[data-id="${id}"]`);
+    if (!tr) return;
+
+    const category = tr.querySelector('.cat-inp').value.trim();
+    const name = tr.querySelector('.name-inp').value.trim();
+    const price_regular = parseIntOrNull(tr.querySelector('.reg-inp').value);
+    const price_medium = parseIntOrNull(tr.querySelector('.med-inp').value);
+    const price_large = parseIntOrNull(tr.querySelector('.lrg-inp').value);
+    const note = tr.querySelector('.note-inp').value.trim();
+
+    if (!category || !name || price_medium === null) {
+      setMenuStatus('Category, Name, aur Med/Base Price blank nahi ho sakta.', true);
+      return;
+    }
+
+    const { data, error } = await db
+      .from('menu_items')
+      .update({ category, name, price_regular, price_medium, price_large, note })
+      .eq('id', id)
+      .select()
+      .single();
+
+    if (error) {
+      setMenuStatus('Update failed: ' + error.message, true);
+      return;
+    }
+
+    const idx = menuItems.findIndex(x => x.id === id);
+    if (idx !== -1) menuItems[idx] = data;
+    setMenuStatus(`Saved "${name}".`);
+  }
+
+  async function toggleStock(id, nextState) {
+    const { data, error } = await db
+      .from('menu_items')
+      .update({ is_available: nextState })
+      .eq('id', id)
+      .select()
+      .single();
+
+    if (error) {
+      setMenuStatus('Stock update failed: ' + error.message, true);
+      return;
+    }
+
+    const idx = menuItems.findIndex(x => x.id === id);
+    if (idx !== -1) menuItems[idx] = data;
+    setMenuStatus(`"${data.name}" marked as ${nextState ? 'In Stock' : 'Sold Out'}.`);
+    renderMenuTable();
+  }
+
+  async function deleteMenuItem(id) {
+    if (!confirm('Is item ko menu se delete karna hai?')) return;
+    const { error } = await db.from('menu_items').delete().eq('id', id);
+    if (error) {
+      setMenuStatus('Delete failed: ' + error.message, true);
+      return;
+    }
+    menuItems = menuItems.filter(x => x.id !== id);
+    setMenuStatus('Item deleted.');
+    renderMenuTable();
   }
 </script>
 </body>
