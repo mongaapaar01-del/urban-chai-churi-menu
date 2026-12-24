@@ -103,6 +103,7 @@
   <h1>Urban Chai Churi — Front Counter</h1>
   <div style="display:flex;align-items:center;gap:8px;">
     <button class="tab-btn" onclick="playDing()">Test Sound</button>
+    <button type="button" onclick="changeCounterPin()" style="padding:8px 12px;border-radius:999px;border:1px solid #45624e;background:#123c2c;color:#fff4df;font-weight:700;font-size:12px;cursor:pointer">Change PIN</button>
     <span class="badge" id="live-status">● Live</span>
   </div>
 </header>
@@ -167,9 +168,12 @@
 <script>
   const SUPABASE_URL = "https://glhsxxmudpqblotxneds.supabase.co";
   const SUPABASE_ANON_KEY = "sb_publishable_xdZYqxh45A98xq9PzeSO9g_V-lSlZlh";
-  const STAFF_PIN = "1234";
+ let STAFF_PIN = "1234";
 
   const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  window.addEventListener("DOMContentLoaded", async () => {
+  STAFF_PIN = await getSavedPin();
+});
   let allOrders = [];
   let menuItems = [];
   let currentFilter = 'active';
@@ -485,6 +489,52 @@
     setMenuStatus('Item deleted.');
     renderMenuTable();
   }
+  async function getSavedPin() {
+  const { data, error } = await db
+    .from('counter_settings')
+    .select('pin')
+    .eq('id', 1)
+    .single();
+  if (error || !data?.pin) return '1234';
+  return String(data.pin).trim();
+}
+
+async function changeCounterPin() {
+  const current = prompt('Enter current PIN:');
+  if (current === null) return;
+
+  const savedPin = await getSavedPin();
+  if (current.trim() !== savedPin) {
+    alert('Current PIN galat hai! PIN change nahi ho sakta.');
+    return;
+  }
+
+  const nextPin = prompt('Enter new 4-digit PIN:');
+  if (nextPin === null) return;
+  const cleaned = nextPin.trim();
+  if (!/^\d{4}$/.test(cleaned)) {
+    alert('Sirf 4 digits ka PIN daalein (e.g. 5678).');
+    return;
+  }
+
+  const confirmPin = prompt('Confirm new 4-digit PIN:');
+  if (confirmPin !== cleaned) {
+    alert('Dono PIN match nahi hue.');
+    return;
+  }
+
+  const { error } = await db
+    .from('counter_settings')
+    .update({ pin: cleaned })
+    .eq('id', 1);
+
+  if (error) {
+    alert('PIN update failed: ' + error.message);
+    return;
+  }
+STAFF_PIN = cleaned;
+  alert('PIN successfully change ho gaya!');
+}
 </script>
 </body>
 </html>
