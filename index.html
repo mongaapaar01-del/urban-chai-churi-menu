@@ -559,10 +559,23 @@ function buildUpiUrl(total) {
   return `upi://pay?pa=${encodeURIComponent(UPI_ID)}&pn=${encodeURIComponent(PAYEE_NAME)}&am=${total}&cu=INR&tn=${note}`;
 }
 
-function launchUpiApp(total) {
-  window.location.href = buildUpiUrl(total);
-}
+function launchUpiApp(total, app = "upi") {
+  const baseUrl = buildUpiUrl(total);
+  const query = baseUrl.replace(/^upi:\/\/pay\?/, "");
+  const isAndroid = /Android/i.test(navigator.userAgent);
 
+  const packages = {
+    gpay: "com.google.android.apps.nbu.paisa.user",
+    phonepe: "com.phonepe.app",
+    paytm: "net.one97.paytm"
+  };
+
+  if (isAndroid && packages[app]) {
+    window.location.href = `intent://pay?${query}#Intent;scheme=upi;package=${packages[app]};end`;
+    return;
+  }
+  window.location.href = baseUrl;
+}
 function copyUpiId() {
   navigator.clipboard?.writeText(UPI_ID);
   const el = document.getElementById("copy-msg");
@@ -585,21 +598,27 @@ function renderCheckout() {
   }).join("");
 
   const isUpi = selectedPay === "Pay Now (UPI)";
-  const qrImgUrl = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(buildUpiUrl(total))}`;
-
-  const upiBox = isUpi ? `
-    <div style="background:#0d2c22;border:1px solid #ef713e;border-radius:12px;padding:12px;margin-top:10px;text-align:center">
-      <button type="button" onclick="launchUpiApp(${total})" style="width:100%;padding:12px;border-radius:9px;border:none;background:#22c55e;color:#052e16;font-weight:800;font-size:14px;cursor:pointer">
-1. Pay ₹${total} via GPay / PhonePe / Paytm
-      </button>
-      <div style="margin:10px auto 6px;background:#fff;padding:6px;border-radius:8px;display:inline-block">
-        <img src="${qrImgUrl}" alt="Scan to Pay ₹${total}" style="width:140px;height:140px;display:block">
+const upiBox = isUpi ? `
+    <div style="background:#0d2c22;border:1px solid #ef713e;border-radius:12px;padding:12px;margin-top:10px">
+      <div style="font-size:12px;color:#c8d0c5;margin-bottom:8px;font-weight:700">
+        1. Tap your UPI app to pay ₹${total}
       </div>
-      <div style="font-size:12px;color:#c8d0c5;margin-bottom:8px">
-        UPI ID: <b style="color:#fff4df">${UPI_ID}</b>
-        <button type="button" id="copy-msg" onclick="copyUpiId()" style="margin-left:6px;padding:2px 8px;border-radius:6px;border:1px solid #45624e;background:#123c2c;color:#ef713e;font-size:11px;cursor:pointer">Copy</button>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
+        <button type="button" onclick="launchUpiApp(${total}, 'gpay')" style="padding:11px 6px;border-radius:9px;border:1px solid #45624e;background:#16a34a;color:#fff;font-weight:800;font-size:13px;cursor:pointer">
+          GPay
+        </button>
+        <button type="button" onclick="launchUpiApp(${total}, 'phonepe')" style="padding:11px 6px;border-radius:9px;border:1px solid #45624e;background:#5f259f;color:#fff;font-weight:800;font-size:13px;cursor:pointer">
+          PhonePe
+        </button>
+        <button type="button" onclick="launchUpiApp(${total}, 'paytm')" style="padding:11px 6px;border-radius:9px;border:1px solid #45624e;background:#00baf2;color:#06202b;font-weight:800;font-size:13px;cursor:pointer">
+          Paytm
+        </button>
       </div>
-      <div class="field" style="margin:8px 0 0;text-align:left">
+      <div style="font-size:12px;color:#c8d0c5;margin-top:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <span>UPI ID: <b style="color:#fff4df">${UPI_ID}</b></span>
+        <button type="button" id="copy-msg" onclick="copyUpiId()" style="padding:4px 10px;border-radius:6px;border:1px solid #45624e;background:#123c2c;color:#ef713e;font-size:11px;font-weight:700;cursor:pointer">Copy</button>
+      </div>
+      <div class="field" style="margin:10px 0 0;text-align:left">
         <label>2. Enter Last 4 Digits of UPI Ref / UTR *</label>
         <input id="upi-ref" maxlength="12" inputmode="numeric" placeholder="e.g. 4829" value="${upiRef}" oninput="upiRef=this.value">
       </div>
