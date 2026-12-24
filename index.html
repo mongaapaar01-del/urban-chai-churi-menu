@@ -316,7 +316,7 @@ html, body, main, section { max-width: 100%; overflow-x: hidden; }
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script>
+<script>
 const SUPABASE_URL = "https://glhsxxmudpqblotxneds.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_xdZYqxh45A98xq9PzeSO9g_V-lSlZlh";
 const UPI_ID = "urban.fatehabad95@kotak";
@@ -329,44 +329,189 @@ let selectedTable = new URLSearchParams(window.location.search).get("table") || 
 let customerName = "";
 let upiRef = "";
 
-document.querySelectorAll(".item").forEach((el, idx) => {
-  const nameEl = el.querySelector(".name");
-  const priceEl = el.querySelector(".price");
-  if (!nameEl || !priceEl) return;
+const CATEGORY_ORDER = [
+  "Chai", "Lassi", "Hot Coffee", "Hot Milk", "Cold Coffee", "Shakespeare (Shakes)",
+  "Mocktail & Mojito", "Sandwich", "Pasta", "Subs & Snacks", "Sides", "Burgers",
+  "Wraps", "Subway", "Poha Special", "Ice Cream", "Maggie", "Momos", "Healthy Feast",
+  "Pizza · Single Topping", "Pizza · Double Topping", "Pizza · Multiple Topping",
+  "Simple Veg Pizza", "Dessert", "Desi Ghee Churi"
+];
 
-  const baseName = nameEl.childNodes[0].textContent.trim();
-  const nums = (priceEl.textContent.match(/\d+/g) || []).map(Number);
-  const ctrl = document.createElement("div");
-  ctrl.className = "ctrl";
+function slugId(cat) {
+  const c = cat.toLowerCase();
+  if (c.includes("chai")) return "chai";
+  if (c.includes("lassi")) return "lassi";
+  if (c.includes("coffee") && c.includes("hot")) return "coffee";
+  if (c.includes("shake") || c.includes("cold coffee")) return "shakes";
+  if (c.includes("mocktail")) return "mocktails";
+  if (c.includes("sandwich")) return "sandwich";
+  if (c.includes("burger")) return "burgers";
+  if (c.includes("maggie")) return "maggie";
+  if (c.includes("pizza")) return "pizza";
+  return "more";
+}
 
-  let variants = [];
-  if (nums.length === 1) {
-    variants = [{ label: "+ Add", fullName: baseName, price: nums[0] }];
-  } else if (nums.length === 2) {
-    variants = [
-      { label: "M ₹" + nums[0], fullName: baseName + " (M)", price: nums[0] },
-      { label: "L ₹" + nums[1], fullName: baseName + " (L)", price: nums[1] }
-    ];
-  } else if (nums.length === 3) {
-    variants = [
-      { label: "Reg ₹" + nums[0], fullName: baseName + " (Reg)", price: nums[0] },
-      { label: "Med ₹" + nums[1], fullName: baseName + " (Med)", price: nums[1] },
-      { label: "Lrg ₹" + nums[2], fullName: baseName + " (Lrg)", price: nums[2] }
+function buildVariantsFromDbRow(row) {
+  const reg = row.price_regular;
+  const med = row.price_medium;
+  const lrg = row.price_large;
+
+  if (reg != null && med != null && lrg != null) {
+    return [
+      { label: `Reg ₹${reg}`, fullName: `${row.name} (Reg)`, price: reg },
+      { label: `Med ₹${med}`, fullName: `${row.name} (Med)`, price: med },
+      { label: `Lrg ₹${lrg}`, fullName: `${row.name} (Lrg)`, price: lrg }
     ];
   }
+  if (med != null && lrg != null) {
+    return [
+      { label: `M ₹${med}`, fullName: `${row.name} (M)`, price: med },
+      { label: `L ₹${lrg}`, fullName: `${row.name} (L)`, price: lrg }
+    ];
+  }
+  return [{ label: "+ Add", fullName: row.name, price: med ?? reg ?? 0 }];
+}
 
-  priceEl.style.display = "none";
-  variants.forEach((v, vIdx) => {
-    const key = "i_" + idx + "_" + vIdx;
-    const btn = document.createElement("button");
-    btn.className = "add-btn";
-    btn.id = "btn_" + key;
-    btn.textContent = v.label;
-    btn.onclick = () => addItem(key, v.fullName, v.price);
-    ctrl.appendChild(btn);
+function renderItemsFromSupabase(rows) {
+  const main = document.querySelector("main");
+  const intro = main.querySelector(".intro");
+  main.querySelectorAll("section.section").forEach(s => s.remove());
+
+  const grouped = {};
+  rows.forEach(r => {
+    const cat = r.category || "More";
+    if (!grouped[cat]) grouped[cat] = [];
+    grouped[cat].push(r);
   });
-  el.appendChild(ctrl);
-});
+
+  const orderedCats = [
+    ...CATEGORY_ORDER.filter(c => grouped[c]?.length),
+    ...Object.keys(grouped).filter(c => !CATEGORY_ORDER.includes(c))
+  ];
+
+  const usedIds = new Set();
+
+  orderedCats.forEach(cat => {
+    const sec = document.createElement("section");
+    sec.className = "section";
+    const baseId = slugId(cat);
+    if (!usedIds.has(baseId)) {
+      sec.id = baseId;
+      usedIds.add(baseId);
+    }
+
+    const h2 = document.createElement("h2");
+    h2.textContent = cat;
+    if (cat === "Chai" || cat === "Hot Milk") {
+      h2.innerHTML += ` <small style="font:11px Arial;color:#c8d0c5">Medium / Large</small>`;
+    } else if (cat === "Sandwich") {
+      h2.innerHTML += ` <small style="font:11px Arial;color:#c8d0c5">4 slices</small>`;
+    } else if (cat.includes("Pizza") && cat !== "Pizza · Single Topping" && cat !== "Pizza · Double Topping") {
+      h2.innerHTML += ` <small style="font:11px Arial;color:#c8d0c5">Regular / Medium / Large</small>`;
+    }
+    sec.appendChild(h2);
+
+    const grid = document.createElement("div");
+    grid.className = "items";
+
+    grouped[cat].forEach(row => {
+      const el = document.createElement("div");
+      el.className = "item";
+
+      const nameWrap = document.createElement("span");
+      nameWrap.className = "name";
+      nameWrap.textContent = row.name;
+      if (row.note) {
+        const noteDiv = document.createElement("div");
+        noteDiv.className = "note";
+        noteDiv.textContent = row.note;
+        nameWrap.appendChild(noteDiv);
+      }
+
+      const ctrl = document.createElement("div");
+      ctrl.className = "ctrl";
+
+      const variants = buildVariantsFromDbRow(row);
+      variants.forEach((v, vIdx) => {
+        const key = `db_${row.id}_${vIdx}`;
+        const btn = document.createElement("button");
+        btn.className = "add-btn";
+        btn.id = `btn_${key}`;
+        btn.textContent = `${v.label}${variants.length === 1 ? " · ₹" + v.price : ""}`;
+        btn.onclick = () => addItem(key, v.fullName, v.price);
+        ctrl.appendChild(btn);
+      });
+
+      el.appendChild(nameWrap);
+      el.appendChild(ctrl);
+      grid.appendChild(el);
+    });
+
+    sec.appendChild(grid);
+    main.appendChild(sec);
+  });
+
+  if (intro && !orderedCats.length) {
+    intro.textContent = "Menu is currently updating...";
+  }
+}
+
+function bindStaticFallbackMenu() {
+  document.querySelectorAll(".item").forEach((el, idx) => {
+    const nameEl = el.querySelector(".name");
+    const priceEl = el.querySelector(".price");
+    if (!nameEl || !priceEl || el.querySelector(".ctrl")) return;
+
+    const baseName = nameEl.childNodes[0].textContent.trim();
+    const nums = (priceEl.textContent.match(/\d+/g) || []).map(Number);
+    const ctrl = document.createElement("div");
+    ctrl.className = "ctrl";
+
+    let variants = [];
+    if (nums.length === 1) {
+      variants = [{ label: "+ Add", fullName: baseName, price: nums[0] }];
+    } else if (nums.length === 2) {
+      variants = [
+        { label: "M ₹" + nums[0], fullName: baseName + " (M)", price: nums[0] },
+        { label: "L ₹" + nums[1], fullName: baseName + " (L)", price: nums[1] }
+      ];
+    } else if (nums.length === 3) {
+      variants = [
+        { label: "Reg ₹" + nums[0], fullName: baseName + " (Reg)", price: nums[0] },
+        { label: "Med ₹" + nums[1], fullName: baseName + " (Med)", price: nums[1] },
+        { label: "Lrg ₹" + nums[2], fullName: baseName + " (Lrg)", price: nums[2] }
+      ];
+    }
+
+    priceEl.style.display = "none";
+    variants.forEach((v, vIdx) => {
+      const key = "i_" + idx + "_" + vIdx;
+      const btn = document.createElement("button");
+      btn.className = "add-btn";
+      btn.id = "btn_" + key;
+      btn.textContent = v.label;
+      btn.onclick = () => addItem(key, v.fullName, v.price);
+      ctrl.appendChild(btn);
+    });
+    el.appendChild(ctrl);
+  });
+}
+
+async function initMenu() {
+  const { data, error } = await db
+    .from("menu_items")
+    .select("*")
+    .eq("is_available", true)
+    .order("sort_order", { ascending: true })
+    .order("id", { ascending: true });
+
+  if (!error && data && data.length) {
+    renderItemsFromSupabase(data);
+  } else {
+    bindStaticFallbackMenu();
+  }
+  syncUI();
+}
 
 function addItem(key, name, price) {
   if (!cart[key]) cart[key] = { name, price, qty: 0 };
@@ -439,16 +584,13 @@ function renderCheckout() {
     </div>`;
   }).join("");
 
-  const tableOpts = ["", "Table 1", "Table 2", "Table 3", "Table 4", "Table 5", "Table 6", "Table 7", "Table 8", "Takeaway"]
-    .map(t => `<option value="${t}" ${selectedTable === t ? "selected" : ""}>${t || "-- Select Table / Takeaway --"}</option>`).join("");
-
   const isUpi = selectedPay === "Pay Now (UPI)";
   const qrImgUrl = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(buildUpiUrl(total))}`;
 
   const upiBox = isUpi ? `
     <div style="background:#0d2c22;border:1px solid #ef713e;border-radius:12px;padding:12px;margin-top:10px;text-align:center">
       <button type="button" onclick="launchUpiApp(${total})" style="width:100%;padding:12px;border-radius:9px;border:none;background:#22c55e;color:#052e16;font-weight:800;font-size:14px;cursor:pointer">
-        1. Pay ₹${total} via GPay / PhonePe / Paytm
+1. Pay ₹${total} via GPay / PhonePe / Paytm
       </button>
       <div style="margin:10px auto 6px;background:#fff;padding:6px;border-radius:8px;display:inline-block">
         <img src="${qrImgUrl}" alt="Scan to Pay ₹${total}" style="width:140px;height:140px;display:block">
@@ -475,7 +617,7 @@ function renderCheckout() {
     </div>
     <div class="field">
       <label>Table Number *</label>
-      <input id="tbl-input" class="ctrl" type="text" placeholder="Enter your table no. (e.g. 1, 2, 3)" value="${selectedTable}" oninput="selectedTable=this.value"> 
+      <input id="tbl-input" class="ctrl" type="text" placeholder="Enter your table no. (e.g. 1, 2, 3)" value="${selectedTable}" oninput="selectedTable=this.value">
     </div>
     <div class="field">
       <label>Your Name *</label>
@@ -508,10 +650,8 @@ async function submitOrder(total) {
   btn.textContent = "Sending to Counter...";
 
   const payLabel = selectedPay === "Pay Now (UPI)"
-  ? `UPI Online (Ref: ${upiRef.trim()})`
-  : "Pay at Counter";
-    
-
+    ? `UPI Online (Ref: ${upiRef.trim()})`
+    : "Pay at Counter";
 
   const itemsList = Object.values(cart).map(i => ({ name: i.name, price: i.price, qty: i.qty }));
   const { data, error } = await db.from("orders").insert([{
@@ -545,6 +685,7 @@ async function submitOrder(total) {
     </div>
   `;
 }
+
+initMenu();
 </script>
 </body>
-</html>
