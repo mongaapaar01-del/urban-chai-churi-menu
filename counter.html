@@ -271,6 +271,14 @@
 
   async function updateOrder(id, updates) {
     await db.from('orders').update(updates).eq('id', id);
+    async function updateorder(id, updates) {
+  await db.from('orders').update(updates).eq('id', id);
+
+  if (updates.status === 'Ready') {
+    const readyOrder = allorders.find(o => o.id === id);
+    sendOrderReadyWhatsApp(readyOrder || { id });
+  }
+}
   }
 
   async function deleteOrder(id) {
@@ -534,6 +542,21 @@ async function changeCounterPin() {
   }
 STAFF_PIN = cleaned;
   alert('PIN successfully change ho gaya!');
+}
+  function sendOrderReadyWhatsApp(order) {
+  const digits = String(order.customer_phone || "").replace(/\D/g, "");
+  if (!digits) {
+    alert("Is order mein mobile number saved nahi hai.");
+    return;
+  }
+
+  const fullPhone = digits.length === 10 ? `91${digits}` : digits;
+  const greeting = order.customer_name ? `Namaste ${order.customer_name}` : "Namaste";
+  const msg = encodeURIComponent(
+    `${greeting}, aapka Urban Chai Churi ka Order #${order.id} ready hai! Kripya counter se collect kar lein.`
+  );
+
+  window.open(`https://wa.me/${fullPhone}?text=${msg}`, "_blank");
 }
 </script>
 </body>
