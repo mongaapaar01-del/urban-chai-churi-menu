@@ -639,10 +639,14 @@ const upiBox = isUpi ? `
       <input id="tbl-input" class="ctrl" type="text" placeholder="Enter your table no. (e.g. 1, 2, 3)" value="${selectedTable}" oninput="selectedTable=this.value">
     </div>
     <div class="field">
-      <label>Your Name *</label>
+     Your Name (Optional)
       <input id="cust-name" placeholder="e.g. Apaar" value="${customerName}" oninput="customerName=this.value">
     </div>
     <div class="field">
+    <div class="field">
+  <label>Mobile Number *</label>
+  <input id="customer-phone" type="tel" inputmode="numeric" maxlength="10" placeholder="10-digit mobile number" required>
+</div>
       <label>Payment Option</label>
       <div class="pay-opts">
         <div class="pay-opt ${isUpi?'active':''}" onclick="selectedPay='Pay Now (UPI)';renderCheckout()">Pay Now (UPI)<br><small style="font-weight:400;color:#c8d0c5">GPay / PhonePe / QR</small></div>
