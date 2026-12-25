@@ -324,6 +324,9 @@
             ${order.payment_status !== 'Paid' ? `<button class="btn btn-paid" onclick="updateOrder(${order.id}, {payment_status:'Paid'})">Mark Paid</button>` : ''}
             ${order.status !== 'Completed' ? `<button class="btn btn-done" onclick="updateOrder(${order.id}, {status:'Completed'})">Complete</button>` : ''}
             <button class="btn btn-del" onclick="deleteOrder(${order.id})">Delete</button>
+            ${(order.status === 'Ready' || order.status === 'Completed')
+  ? `<button class="btn btn-wa" onclick="openWhatsAppById(${order.id})">Send to WhatsApp</button>`
+  : ''}
           </div>
         </div>
       `;
