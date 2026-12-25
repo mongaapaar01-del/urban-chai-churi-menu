@@ -561,6 +561,31 @@ STAFF_PIN = cleaned;
 
   window.open(`https://wa.me/${fullPhone}?text=${msg}`, "_blank");
 }
+window.openWhatsAppById = function (id) {
+  const list = (typeof allorders !== 'undefined' && Array.isArray(allorders)) ? allorders : [];
+  const order = list.find(o => String(o.id) === String(id));
+
+  if (!order) {
+    alert('Order data nahi mila (#' + id + ')');
+    return;
+  }
+
+  const rawPhone = String(order.customer_phone || '').replace(/\D/g, '');
+  const phone = rawPhone.length === 10 ? '91' + rawPhone : rawPhone;
+
+  if (!phone || phone.length < 10) {
+    alert('Is order mein valid mobile number nahi hai');
+    return;
+  }
+
+  const orderNo = order.order_number || order.id;
+  const greeting = order.customer_name ? `Namaste ${order.customer_name}` : 'Namaste';
+  const text = encodeURIComponent(
+    `${greeting}, aapka Urban Chai Churi ka Order #${orderNo} ready hai! Kripya counter se collect kar lein.`
+  );
+
+  window.open(`https://wa.me/${phone}?text=${text}`, '_blank', 'noopener,noreferrer');
+};
 </script>
 </body>
 </html>
