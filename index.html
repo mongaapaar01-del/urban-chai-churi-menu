@@ -360,8 +360,6 @@ function buildVariantsFromDbRow(row) {
   const lrg = row.price_large;
 
   if (reg != null && med != null && lrg != null) {
-    return [
-     if (reg != null && med != null && lrg != null) {
       return [
         { label: `Regular ₹${reg}`, fullName: `${row.name} (Regular)`, price: reg },
         { label: `Medium ₹${med}`, fullName: `${row.name} (Medium)`, price: med },
@@ -374,7 +372,6 @@ function buildVariantsFromDbRow(row) {
         { label: `Large ₹${lrg}`, fullName: `${row.name} (Large)`, price: lrg }
       ];
     }
-  }
   return [{ label: "+ Add", fullName: row.name, price: med ?? reg ?? 0 }];
 }
 
