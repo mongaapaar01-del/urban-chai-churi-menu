@@ -561,12 +561,22 @@ STAFF_PIN = cleaned;
 
   window.open(`https://wa.me/${fullPhone}?text=${msg}`, "_blank");
 }
-window.openWhatsAppById = function (id) {
+window.openWhatsAppById = async function (id) {
   const list = (typeof allorders !== 'undefined' && Array.isArray(allorders)) ? allorders : [];
-  const order = list.find(o => String(o.id) === String(id));
+  let order = list.find(o => String(o.id) === String(id) || String(o.order_number) === String(id));
+
+  if (!order && typeof db !== 'undefined') {
+    const { data, error } = await db
+      .from('orders')
+      .select('*')
+      .eq('id', id)
+      .maybeSingle();
+
+    if (!error && data) order = data;
+  }
 
   if (!order) {
-    alert('Order data nahi mila (#' + id + ')');
+    alert('Order data nahi mila (id: ' + id + ')');
     return;
   }
 
