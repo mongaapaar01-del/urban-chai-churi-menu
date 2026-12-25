@@ -658,7 +658,11 @@ const upiBox = isUpi ? `
 
 async function submitOrder(total) {
   if (!selectedTable) { alert("Please select your Table Number or Takeaway."); return; }
-  if (!customerName.trim()) { alert("Please enter your name."); return; }
+const cleanPhone = (document.getElementById("customer-phone")?.value || "").replace(/\D/g, "");
+if (!/^\d{10}$/.test(cleanPhone)) {
+  alert("Please enter a valid 10-digit mobile number.");
+  return;
+}
   if (selectedPay === "Pay Now (UPI)" && upiRef.trim().length < 4) {
     alert("Please complete the UPI payment and enter the last 4 digits of your UPI Ref / UTR number.");
     return;
@@ -676,6 +680,7 @@ async function submitOrder(total) {
   const { data, error } = await db.from("orders").insert([{
     table_number: selectedTable,
     customer_name: customerName.trim() || null,
+    customer_phone: cleanPhone,
     payment_method: payLabel,
     payment_status: "Pending",
     items: itemsList,
