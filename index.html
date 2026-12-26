@@ -716,4 +716,65 @@ if (!/^\d{10}$/.test(cleanPhone)) {
     </div>
   `;
 }
+
+initMenu();
+</script>
+  initMenu();
+  </script>
+
+  <script>
+    (function () {
+      const UPI_ID = "urban.fatehabad95@kotak";
+      const QR_SRC = "paytm-qr.png"; // apni working QR file ka exact naam/URL
+
+      function setupQrPayment() {
+        document.querySelectorAll("button, a, div").forEach((el) => {
+          if (el.id === "ucc-qr-box" || el.closest("#ucc-qr-box")) return;
+          const t = (el.textContent || "").trim().toLowerCase();
+          if (
+            (t === "gpay" || t === "phonepe" || t === "paytm") &&
+            el.children.length === 0
+          ) {
+            el.style.display = "none";
+          }
+        });
+
+        if (document.getElementById("ucc-qr-box")) return;
+
+        const anchor = Array.from(document.querySelectorAll("div, p, span")).find((el) =>
+          (el.textContent || "").includes("urban.fatehabad95@kotak")
+        );
+        const target = anchor ? anchor.parentElement : document.body;
+
+        const box = document.createElement("div");
+        box.id = "ucc-qr-box";
+        box.style.cssText =
+          "margin:12px 0;padding:12px;border-radius:12px;background:#0f241c;text-align:center;";
+
+        box.innerHTML = `
+          <img src="${QR_SRC}" alt="Payment QR" style="width:190px;height:190px;object-fit:contain;border-radius:10px;background:#fff;padding:6px;display:block;margin:0 auto 10px;" />
+          <div style="font-size:14px;margin-bottom:8px;">
+            UPI ID: <strong id="ucc-upi-val">${UPI_ID.trim()}</strong>
+            <button type="button" id="ucc-copy-btn" style="margin-left:8px;padding:4px 10px;border-radius:6px;cursor:pointer;">Copy</button>
+          </div>
+        `;
+
+        target.appendChild(box);
+
+        document.getElementById("ucc-copy-btn").addEventListener("click", async () => {
+          const clean = UPI_ID.trim();
+          try {
+            await navigator.clipboard.writeText(clean);
+            document.getElementById("ucc-copy-btn").textContent = "Copied";
+          } catch {
+            prompt("Copy UPI ID:", clean);
+          }
+        });
+      }
+
+      document.addEventListener("DOMContentLoaded", setupQrPayment);
+      setTimeout(setupQrPayment, 800);
+    })();
+  </script>
+</body>
 </body>
