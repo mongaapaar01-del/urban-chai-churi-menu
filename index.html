@@ -716,50 +716,46 @@ if (!/^\d{10}$/.test(cleanPhone)) {
     </div>
   `;
 }
-
-initMenu();
-</script>
-  initMenu();
-  </script>
-
-  <script>
+<script>
     (function () {
       const UPI_ID = "urban.fatehabad95@kotak";
-      const QR_SRC = "paytm-qr.png"; // apni working QR file ka exact naam/URL
+      const QR_SRC = "paytm-qr.png"; // repo root mein jo exact naam ho wahi
 
-      function setupQrPayment() {
-        document.querySelectorAll("button, a, div").forEach((el) => {
-          if (el.id === "ucc-qr-box" || el.closest("#ucc-qr-box")) return;
-          const t = (el.textContent || "").trim().toLowerCase();
-          if (
-            (t === "gpay" || t === "phonepe" || t === "paytm") &&
-            el.children.length === 0
-          ) {
-            el.style.display = "none";
-          }
-        });
+      function applyPaymentUi() {
+        document
+          .querySelectorAll("#cart-modal button, #cart-modal a, #modal-content button, #modal-content a")
+          .forEach((el) => {
+            if (el.id === "ucc-copy-btn") return;
+            const txt = (el.textContent || "").trim().toLowerCase();
+            if (txt === "gpay" || txt === "phonepe" || txt === "paytm") {
+              el.style.display = "none";
+            }
+          });
 
-        if (document.getElementById("ucc-qr-box")) return;
+        const modal = document.getElementById("modal-content") || document.getElementById("cart-modal");
+        if (!modal || document.getElementById("ucc-qr-box")) return;
 
-        const anchor = Array.from(document.querySelectorAll("div, p, span")).find((el) =>
+        const upiRow = Array.from(modal.querySelectorAll("div, p")).find((el) =>
           (el.textContent || "").includes("urban.fatehabad95@kotak")
         );
-        const target = anchor ? anchor.parentElement : document.body;
 
         const box = document.createElement("div");
         box.id = "ucc-qr-box";
         box.style.cssText =
-          "margin:12px 0;padding:12px;border-radius:12px;background:#0f241c;text-align:center;";
-
+          "margin:10px 0;padding:12px;border-radius:10px;background:#0f241c;text-align:center;";
         box.innerHTML = `
-          <img src="${QR_SRC}" alt="Payment QR" style="width:190px;height:190px;object-fit:contain;border-radius:10px;background:#fff;padding:6px;display:block;margin:0 auto 10px;" />
-          <div style="font-size:14px;margin-bottom:8px;">
-            UPI ID: <strong id="ucc-upi-val">${UPI_ID.trim()}</strong>
+          <img src="${QR_SRC}" alt="Payment QR" style="width:180px;height:180px;object-fit:contain;background:#fff;padding:6px;border-radius:8px;display:block;margin:0 auto 8px;" />
+          <div style="font-size:13px;color:#fff;">
+            UPI: <strong>${UPI_ID.trim()}</strong>
             <button type="button" id="ucc-copy-btn" style="margin-left:8px;padding:4px 10px;border-radius:6px;cursor:pointer;">Copy</button>
           </div>
         `;
 
-        target.appendChild(box);
+        if (upiRow && upiRow.parentElement) {
+          upiRow.insertAdjacentElement("afterend", box);
+        } else {
+          modal.appendChild(box);
+        }
 
         document.getElementById("ucc-copy-btn").addEventListener("click", async () => {
           const clean = UPI_ID.trim();
@@ -772,9 +768,16 @@ initMenu();
         });
       }
 
-      document.addEventListener("DOMContentLoaded", setupQrPayment);
-      setTimeout(setupQrPayment, 800);
+      const observer = new MutationObserver(applyPaymentUi);
+      if (document.body) {
+        applyPaymentUi();
+        observer.observe(document.body, { childList: true, subtree: true });
+      } else {
+        document.addEventListener("DOMContentLoaded", () => {
+          applyPaymentUi();
+          observer.observe(document.body, { childList: true, subtree: true });
+        });
+      }
     })();
   </script>
-</body>
 </body>
