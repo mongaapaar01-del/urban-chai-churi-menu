@@ -626,6 +626,18 @@ const upiBox = isUpi ? `
       <button class="close-btn" onclick="closeCart()">×</button>
     </div>
     ${lines}
+    <div style="margin:10px 0 4px;text-align:left;">
+  <div style="font-size:12px;color:#c8dec5;margin-bottom:6px;font-weight:600;">
+    Kam ya zyada karwana ho? <span style="font-weight:400;color:#9eb8a8;">(Optional)</span>
+  </div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+    <button type="button" onclick="addPrefTag('Less Sugar')" style="padding:4px 9px;border-radius:999px;border:1px solid #45624e;background:#10261d;color:#fff;font-size:11px;cursor:pointer;">Less Sugar</button>
+    <button type="button" onclick="addPrefTag('Extra Sugar')" style="padding:4px 9px;border-radius:999px;border:1px solid #45624e;background:#10261d;color:#fff;font-size:11px;cursor:pointer;">Extra Sugar</button>
+    <button type="button" onclick="addPrefTag('Less Spicy')" style="padding:4px 9px;border-radius:999px;border:1px solid #45624e;background:#10261d;color:#fff;font-size:11px;cursor:pointer;">Less Spicy</button>
+    <button type="button" onclick="addPrefTag('Extra Spicy')" style="padding:4px 9px;border-radius:999px;border:1px solid #45624e;background:#10261d;color:#fff;font-size:11px;cursor:pointer;">Extra Spicy</button>
+  </div>
+  <input id="ucc-pref" type="text" maxlength="120" placeholder="Optional: sugar/spice kam-zyada ya koi note yahan likhein" value="${uccPref}" oninput="uccPref=this.value" style="width:100%;padding:8px 10px;border-radius:8px;border:1px solid #45624e;background:#0b1c15;color:#fff;font-size:12px;" />
+</div>
     <div style="display:flex;justify-content:space-between;font-weight:800;font-size:18px;margin:14px 0">
       <span>Total Payable</span><span style="color:#ef713e">₹${total}</span>
     </div>
@@ -654,12 +666,21 @@ const upiBox = isUpi ? `
     </button>
   `;
 }
-
+let uccPref = "";
+function addPrefTag(tag) {
+  const input = document.getElementById("ucc-pref");
+  const cur = (input ? input.value : uccPref).trim();
+  const list = cur ? cur.split(",").map(s => s.trim()).filter(Boolean) : [];
+  if (!list.includes(tag)) list.push(tag);
+  uccPref = list.join(", ");
+  if (input) input.value = uccPref;
+}
 async function submitOrder(total) {
   if (!selectedTable) { alert("Please select your Table Number or Takeaway."); return; }
 const cleanPhone = (document.getElementById("customer-phone")?.value || "").replace(/\D/g, "");
 if (!/^\d{10}$/.test(cleanPhone)) {
   alert("Please enter a valid 10-digit mobile number.");
+  const tastePref = (document.getElementById("ucc-pref")?.value || uccPref || "").trim();
   return;
 }
   if (selectedPay === "Pay Now (UPI)" && upiRef.trim().length < 4) {
@@ -684,6 +705,7 @@ if (!/^\d{10}$/.test(cleanPhone)) {
     payment_status: "Pending",
     items: itemsList,
     total_amount: total,
+    preference: tastePref || null,
     status: "New"
   }]).select().single();
 
@@ -695,6 +717,7 @@ if (!/^\d{10}$/.test(cleanPhone)) {
   }
 
   Object.keys(cart).forEach(k => delete cart[k]);
+  uccPref = "";
   upiRef = "";
   syncUI();
   document.getElementById("cart-modal").style.display = "flex";
@@ -703,14 +726,12 @@ if (!/^\d{10}$/.test(cleanPhone)) {
       <div style="font-size:44px">✅</div>
       <h3 style="font-family:Georgia,serif;color:#ef713e;margin:6px 0">Order Sent to Kitchen!</h3>
       <div class="order-badge">#${data.order_number}</div>
-      <p style="color:#c8d0c5;font-size:14px"><b>${data.table_number}</b> · Total: <b>₹${data.total_amount}</b><br>Payment: ${data.payment_method}</p>
+    ${data.preference ? `<br>Preference: <b>${data.preference}</b>` : ""} <p style="color:#c8d0c5;font-size:14px"><b>${data.table_number}</b> · Total: <b>₹${data.total_amount}</b><br>Payment: ${data.payment_method}</p>
       <button class="place-btn" onclick="closeCart()">Back to Menu</button>
     </div>
   `;
 }
 
-initMenu();
-</script>
   initMenu();
   </script>
 
