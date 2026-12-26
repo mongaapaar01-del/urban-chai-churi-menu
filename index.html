@@ -604,19 +604,11 @@ function renderCheckout() {
 const upiBox = isUpi ? `
     <div style="background:#0d2c22;border:1px solid #ef713e;border-radius:12px;padding:12px;margin-top:10px">
       <div style="font-size:12px;color:#c8d0c5;margin-bottom:8px;font-weight:700">
-        1. Tap your UPI app to pay ₹${total}
-      </div>
-      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
-        <button type="button" onclick="launchUpiApp(${total}, 'gpay')" style="padding:11px 6px;border-radius:9px;border:1px solid #45624e;background:#16a34a;color:#fff;font-weight:800;font-size:13px;cursor:pointer">
-          GPay
-        </button>
-        <button type="button" onclick="launchUpiApp(${total}, 'phonepe')" style="padding:11px 6px;border-radius:9px;border:1px solid #45624e;background:#5f259f;color:#fff;font-weight:800;font-size:13px;cursor:pointer">
-          PhonePe
-        </button>
-        <button type="button" onclick="launchUpiApp(${total}, 'paytm')" style="padding:11px 6px;border-radius:9px;border:1px solid #45624e;background:#00baf2;color:#06202b;font-weight:800;font-size:13px;cursor:pointer">
-          Paytm
-        </button>
-      </div>
+<div style="font-size:12px;color:#c8dec5;margin-bottom:8px;font-weight:700;">Scan QR or pay to urban.fatehabad95@kotak (₹${total})</div>
+<div style="background:#10261d;border:1px solid rgba(255,255,255,0.14);border-radius:10px;padding:12px;text-align:center;">
+  <img src="paytm-qr.jpg" alt="Urban Chai Churi UPI QR" style="width:190px;height:190px;object-fit:contain;background:#fff;padding:8px;border-radius:10px;display:block;margin:0 auto 8px;" />
+  <div style="font-size:12px;color:#d6e4dd;">Scan QR in any UPI app, then enter last 4 digits / UTR below.</div>
+</div>
       <div style="font-size:12px;color:#c8d0c5;margin-top:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
         <span>UPI ID: <b style="color:#fff4df">${UPI_ID}</b></span>
         <button type="button" id="copy-msg" onclick="copyUpiId()" style="padding:4px 10px;border-radius:6px;border:1px solid #45624e;background:#123c2c;color:#ef713e;font-size:11px;font-weight:700;cursor:pointer">Copy</button>
