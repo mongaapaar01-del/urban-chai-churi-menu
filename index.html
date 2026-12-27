@@ -679,14 +679,14 @@ async function submitOrder(total) {
   if (!selectedTable) { alert("Please select your Table Number or Takeaway."); return; }
 const cleanPhone = (document.getElementById("customer-phone")?.value || "").replace(/\D/g, "");
 if (!/^\d{10}$/.test(cleanPhone)) {
-  alert("Please enter a valid 10-digit mobile number.");
-  const tastePref = (document.getElementById("ucc-pref")?.value || uccPref || "").trim();
-  return;
-}
+    alert("Please enter a valid 10-digit mobile number.");
+    return;
+  }
   if (selectedPay === "Pay Now (UPI)" && upiRef.trim().length < 4) {
     alert("Please complete the UPI payment and enter the last 4 digits of your UPI Ref / UTR number.");
     return;
   }
+  const tastePref = (document.getElementById("ucc-pref")?.value || uccPref || "").trim();7
 
   const btn = document.getElementById("submit-btn");
   btn.disabled = true;
@@ -738,7 +738,7 @@ if (!/^\d{10}$/.test(cleanPhone)) {
   <script>
     (function () {
       const UPI_ID = "urban.fatehabad95@kotak";
-      const QR_SRC = "paytm-qr.png"; // apni working QR file ka exact naam/URL
+      const QR_SRC = "paytm-qr.jpg"; // apni working QR file ka exact naam/URL
 
       function setupQrPayment() {
         document.querySelectorAll("button, a, div").forEach((el) => {
