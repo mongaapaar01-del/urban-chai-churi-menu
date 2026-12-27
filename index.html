@@ -641,10 +641,18 @@ const upiBox = isUpi ? `
     <div style="display:flex;justify-content:space-between;font-weight:800;font-size:18px;margin:14px 0">
       <span>Total Payable</span><span style="color:#ef713e">₹${total}</span>
     </div>
-    <div class="field">
-      <label>Table Number *</label>
-      <input id="tbl-input" class="ctrl" type="text" placeholder="Enter your table no. (e.g. 1, 2, 3)" value="${selectedTable}" oninput="selectedTable=this.value">
-    </div>
+   <div class="field">
+  <label>Order Type *</label>
+  <div style="display:flex;gap:8px;margin-top:6px;">
+    <button type="button" onclick="setOrderType('Dine In')" style="flex:1;padding:9px;border-radius:10px;border:1px solid ${selectedTable !== 'Takeaway' ? '#ef713e' : '#45624e'};background:${selectedTable !== 'Takeaway' ? '#ef713e' : '#10261d'};color:#fff;font-weight:600;cursor:pointer;">Dine In</button>
+    <button type="button" onclick="setOrderType('Takeaway')" style="flex:1;padding:9px;border-radius:10px;border:1px solid ${selectedTable === 'Takeaway' ? '#ef713e' : '#45624e'};background:${selectedTable === 'Takeaway' ? '#ef713e' : '#10261d'};color:#fff;font-weight:600;cursor:pointer;">Takeaway</button>
+  </div>
+</div>
+${selectedTable !== 'Takeaway' ? `
+<div class="field">
+  <label>Table Number *</label>
+  <input id="tbl-input" class="ctrl" type="text" placeholder="Enter your table no. (e.g. 1, 2, 3)" value="${selectedTable}" oninput="selectedTable=this.value">
+</div>` : ''}
     <div class="field">
      Your Name (Optional)
       <input id="cust-name" placeholder="e.g. Apaar" value="${customerName}" oninput="customerName=this.value">
@@ -674,6 +682,14 @@ function addPrefTag(tag) {
   if (!list.includes(tag)) list.push(tag);
   uccPref = list.join(", ");
   if (input) input.value = uccPref;
+}
+function setOrderType(type) {
+  if (type === "Takeaway") {
+    selectedTable = "Takeaway";
+  } else if (selectedTable === "Takeaway") {
+    selectedTable = "";
+  }
+  renderCheckout();
 }
 async function submitOrder(total) {
   if (!selectedTable) { alert("Please select your Table Number or Takeaway."); return; }
