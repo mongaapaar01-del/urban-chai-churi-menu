@@ -315,6 +315,7 @@
           </div>
           <div class="meta">${time} • ${order.customer_name || 'Guest'} • Status: <b>${order.status}</b></div>
           <div class="items">${itemsHtml}</div>
+          ${order.preference ? `<div class="pref-badge" style="margin:6px 0;padding:4px 8px;border-radius:6px;background:#fff3cd;color:#664d03;font-size:12px;font-weight:600;">Note: ${order.preference}</div>` : ''}
           <div class="total-row"><span>Total</span><span>₹${order.total_amount}</span></div>
           <div>
             <span class="pay-pill ${order.payment_status}">${order.payment_method} (${order.payment_status})</span>
