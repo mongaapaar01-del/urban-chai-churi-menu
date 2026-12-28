@@ -331,13 +331,13 @@ let selectedPay = "Pay Now (UPI)";
 let selectedTable = new URLSearchParams(window.location.search).get("table") || "";
 let customerName = "";
 let upiRef = "";
-
 const CATEGORY_ORDER = [
-  "Chai", "Lassi", "Hot Coffee", "Hot Milk", "Cold Coffee", "Shakespeare (Shakes)",
+  "Chai", "Lassi", "Hot milk", "Hot coffee", "Desi ghee Churi",
+  "Soft Drinks", "Cold coffee", "Shakespeare (Shakes)",
   "Mocktail & Mojito", "Sandwich", "Pasta", "Subs & Snacks", "Sides", "Burgers",
   "Wraps", "Subway", "Poha Special", "Ice Cream", "Maggie", "Momos", "Healthy Feast",
-  "Pizza · Single Topping", "Pizza · Double Topping", "Pizza · Multiple Topping",
-  "Simple Veg Pizza", "Dessert", "Desi Ghee Churi"
+  "Pizza Single Topping", "Pizza Double Topping", "Pizza Multiple Topping",
+  "Simple Veg Pizza", "Dessert"
 ];
 
 function slugId(cat) {
@@ -351,6 +351,7 @@ function slugId(cat) {
   if (c.includes("burger")) return "burgers";
   if (c.includes("maggie")) return "maggie";
   if (c.includes("pizza")) return "pizza";
+  if (c.includes("soft drink")) return "soft-drinks";
   return "more";
 }
 
