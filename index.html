@@ -852,15 +852,18 @@ const currentAmt = Number(window.uccOrderTotal || window.cartTotal || 0);
 renderDynamicUpiQr(currentAmt);
 
         target.appendChild(box);
-
-       box.querySelector("#ucc-copy-btn").addEventListener("click", async () => {
-          const clean = UPI_ID.trim();
-          try {
-            await navigator.clipboard.writeText(clean);
-         box.querySelector("#ucc-copy-btn").addEventListener("click", async () => {
-          } catch {
-            prompt("Copy UPI ID:", clean);
-          }
+const copyBtn = box.querySelector("#ucc-copy-btn");
+if (copyBtn) {
+  copyBtn.addEventListener("click", async () => {
+    const clean = UPI_ID.trim();
+    try {
+      await navigator.clipboard.writeText(clean);
+      copyBtn.textContent = "Copied";
+    } catch {
+      prompt("Copy UPI ID:", clean);
+    }
+  });
+}
         });
       }
 
