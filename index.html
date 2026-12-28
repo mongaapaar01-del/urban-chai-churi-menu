@@ -4,7 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#123c2c">
-<title>Urban Chai Churi | Fatehabad Menu</title>
+<title>Urban Chai Churi | Fatehabad Menu</ title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <style>
 :root{--green:#123c2c;--green2:#0d2c22;--orange:#ef713e;--cream:#fff4df;--muted:#c8d0c5;--line:rgba(255,244,223,.15)}
 *{box-sizing:border-box}html{scroll-behavior:smooth}
@@ -788,7 +789,35 @@ if (!/^\d{10}$/.test(cleanPhone)) {
     (function () {
       const UPI_ID = "urban.fatehabad95@kotak";
       const QR_SRC = "paytm-qr.jpg"; // apni working QR file ka exact naam/URL
+       function renderDynamicUpiQr(amount, orderRef = "") {
+  const box = document.getElementById("ucc-qr-box");
+  if (!box) return;
 
+  const num = Number(amount || 0);
+  const params = new URLSearchParams({
+    pa: UPI_ID,
+    pn: "Urban Chai Churi",
+    cu: "INR"
+  });
+  if (num > 0) params.set("am", num.toFixed(2));
+  if (orderRef) params.set("tn", `UCC-${orderRef}`);
+  const payload = `upi://pay?${params.toString()}`;
+
+  box.innerHTML = "";
+  if (num > 0 && typeof QRCode !== "undefined") {
+    const qrWrap = document.createElement("div");
+    qrWrap.style.cssText = "display:flex;justify-content:center;padding:8px;background:#fff;border-radius:10px;width:fit-content;margin:0 auto 8px;";
+    box.appendChild(qrWrap);
+    new QRCode(qrWrap, { text: payload, width: 180, height: 180 });
+
+    const info = document.createElement("div");
+    info.style.cssText = "font-size:13px;font-weight:700;color:#111;";
+    info.textContent = `Pay ₹${num.toFixed(2)} • ${UPI_ID}`;
+    box.appendChild(info);
+  } else {
+    box.innerHTML = `<img src="${QR_SRC}" alt="Payment QR" style="width:190px;height:190px;object-fit:contain;border-radius:8px;background:#fff;padding:8px;display:block;margin:0 auto 8px;">`;
+  }
+}
       function setupQrPayment() {
         document.querySelectorAll("button, a, div").forEach((el) => {
           if (el.id === "ucc-qr-box" || el.closest("#ucc-qr-box")) return;
@@ -812,22 +841,23 @@ if (!/^\d{10}$/.test(cleanPhone)) {
         box.id = "ucc-qr-box";
         box.style.cssText =
           "margin:12px 0;padding:12px;border-radius:12px;background:#0f241c;text-align:center;";
-
-        box.innerHTML = `
-          <img src="${QR_SRC}" alt="Payment QR" style="width:190px;height:190px;object-fit:contain;border-radius:10px;background:#fff;padding:6px;display:block;margin:0 auto 10px;" />
-          <div style="font-size:14px;margin-bottom:8px;">
-            UPI ID: <strong id="ucc-upi-val">${UPI_ID.trim()}</strong>
-            <button type="button" id="ucc-copy-btn" style="margin-left:8px;padding:4px 10px;border-radius:6px;cursor:pointer;">Copy</button>
-          </div>
-        `;
+box.innerHTML = `
+  <div id="ucc-dynamic-qr-wrap" style="display:flex;justify-content:center;padding:8px;background:#fff;border-radius:10px;width:fit-content;margin:0 auto 8px;"></div>
+  <div style="font-size:14px;margin-bottom:8px;">
+    UPI ID: <strong id="ucc-upi-val">${UPI_ID.trim()}</strong>
+    <button type="button" id="ucc-copy-btn" style="margin-left:8px;padding:4px 10px;border-radius:6px;cursor:pointer;">Copy</button>
+  </div>
+`;
+const currentAmt = Number(window.uccOrderTotal || window.cartTotal || 0);
+renderDynamicUpiQr(currentAmt);
 
         target.appendChild(box);
 
-        document.getElementById("ucc-copy-btn").addEventListener("click", async () => {
+       box.querySelector("#ucc-copy-btn").addEventListener("click", async () => {
           const clean = UPI_ID.trim();
           try {
             await navigator.clipboard.writeText(clean);
-            document.getElementById("ucc-copy-btn").textContent = "Copied";
+         box.querySelector("#ucc-copy-btn").addEventListener("click", async () => {
           } catch {
             prompt("Copy UPI ID:", clean);
           }
