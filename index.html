@@ -183,6 +183,20 @@ html, body, main, section { max-width: 100%; overflow-x: hidden; }
 <nav>
 <a href="#chai">Chai</a><a href="#lassi">Lassi</a><a href="#hot-milk">Hot Milk</a><a href="#hot-coffee">Hot Coffee</a><a href="#desi-ghee-churi">Desi Ghee Churi</a><a href="#soft-drinks">Soft Drinks</a><a href="#coffee">Cold Coffee</a><a href="#shakes">Shakes</a><a href="#mocktails">Mocktails</a><a href="#sandwich">Sandwich</a><a href="#pasta">Pasta</a><a href="#subs-snacks">Subs & Snacks</a><a href="#sides">Sides</a><a href="#burgers">Burgers</a><a href="#wraps">Wraps</a><a href="#maggie">Maggie</a><a href="#momos">Momos</a><a href="#subway">Subway</a><a href="#healthy-feast">Healthy Feast</a><a href="#poha-special">Poha Special</a><a href="#pizza">Pizza</a><a href="#dessert">Dessert</a><a href="#ice-cream">Ice Cream</a>
 </nav>
+  <div id="menu-search-wrap" style="padding:8px 12px 4px;display:flex;gap:8px;align-items:center;">
+  <input
+    id="menu-search"
+    type="search"
+    placeholder="Search food item or category (e.g. Adrak, Sandwich, Pizza, Soft Drinks)..."
+    oninput="filterMenuItems(this.value)"
+    style="flex:1;padding:10px 12px;border-radius:10px;border:1px solid #3c5a46;background:#163123;color:#f4f7f4;font-size:14px;outline:none;"
+  >
+  <button
+    type="button"
+    onclick="clearMenuSearch()"
+    style="padding:10px 12px;border-radius:10px;border:1px solid #3c5a46;background:#1f402f;color:#f4f7f4;cursor:pointer;"
+  >Clear</button>
+</div>
 <main>
 <p class="intro">Explore our menu · Sip, pick your size & build your order in seconds</p>
 
@@ -823,6 +837,60 @@ if (!/^\d{10}$/.test(cleanPhone)) {
       document.addEventListener("DOMContentLoaded", setupQrPayment);
       setTimeout(setupQrPayment, 800);
     })();
+    function filterMenuItems(query) {
+  const q = (query || "").trim().toLowerCase();
+  const sections = document.querySelectorAll("main .section");
+  let anyMatch = false;
+
+  sections.forEach((sec) => {
+    const catHeading = (sec.querySelector("h2")?.textContent || "").toLowerCase();
+    const cards = sec.querySelectorAll(".item, .menu-item, .item-card");
+
+    if (!q) {
+      sec.style.display = "";
+      cards.forEach((card) => { card.style.display = ""; });
+      anyMatch = true;
+      return;
+    }
+
+    const categoryMatches = catHeading.includes(q);
+    let sectionHasMatch = false;
+
+    if (cards.length > 0) {
+      cards.forEach((card) => {
+        const text = (card.textContent || "").toLowerCase();
+        const show = categoryMatches || text.includes(q);
+        card.style.display = show ? "" : "none";
+        if (show) sectionHasMatch = true;
+      });
+      if (categoryMatches) {
+        cards.forEach((card) => { card.style.display = ""; });
+        sectionHasMatch = true;
+      }
+    } else if (categoryMatches) {
+      sectionHasMatch = true;
+    }
+
+    sec.style.display = sectionHasMatch ? "" : "none";
+    if (sectionHasMatch) anyMatch = true;
+  });
+
+  let emptyEl = document.getElementById("menu-search-empty");
+  if (!emptyEl) {
+    emptyEl = document.createElement("p");
+    emptyEl.id = "menu-search-empty";
+    emptyEl.style.cssText = "text-align:center;padding:18px;color:#c6d6c5;display:none;";
+    emptyEl.textContent = "No matching food item or category found.";
+    document.querySelector("main")?.appendChild(emptyEl);
+  }
+  emptyEl.style.display = (!q || anyMatch) ? "none" : "block";
+}
+
+function clearMenuSearch() {
+  const input = document.getElementById("menu-search");
+  if (input) input.value = "";
+  filterMenuItems("");
+}
   </script>
 </body>
 </body>
