@@ -341,18 +341,36 @@ const CATEGORY_ORDER = [
 ];
 
 function slugId(cat) {
-  const c = cat.toLowerCase();
+ const c = cat.toLowerCase();
   if (c.includes("chai")) return "chai";
   if (c.includes("lassi")) return "lassi";
-  if (c.includes("coffee") && c.includes("hot")) return "coffee";
-  if (c.includes("shake") || c.includes("cold coffee")) return "shakes";
-  if (c.includes("mocktail")) return "mocktails";
+  if (c.includes("soft drink") || c.includes("cold drink")) return "soft-drinks";
+  if (c.includes("hot milk")) return "hot-milk";
+  if (c.includes("coffee") && c.includes("hot")) return "hot-coffee";
+  if (c.includes("cold coffee")) return "cold-coffee";
+  if (c.includes("coffee")) return "coffee";
+  if (c.includes("churi")) return "desi-ghee-churi";
+  if (c.includes("shake")) return "shakes";
+  if (c.includes("mocktail") || c.includes("mojito")) return "mocktails";
   if (c.includes("sandwich")) return "sandwich";
+  if (c.includes("pasta")) return "pasta";
+  if (c.includes("subs") || c.includes("fries") || c.includes("snacks")) return "subs-snacks";
+  if (c.includes("sides")) return "sides";
   if (c.includes("burger")) return "burgers";
-  if (c.includes("maggie")) return "maggie";
+  if (c.includes("wrap")) return "wraps";
+  if (c.includes("maggie") || c.includes("maggi")) return "maggie";
+  if (c.includes("momo")) return "momos";
+  if (c.includes("subway")) return "subway";
+  if (c.includes("healthy")) return "healthy-feast";
+  if (c.includes("poha")) return "poha-special";
+  if (c.includes("dessert")) return "dessert";
+  if (c.includes("ice cream")) return "ice-cream";
+  if (c.includes("single topping")) return "pizza-single";
+  if (c.includes("double topping")) return "pizza-double";
+  if (c.includes("multiple topping")) return "pizza-multiple";
+  if (c.includes("simple veg pizza")) return "simple-veg-pizza";
   if (c.includes("pizza")) return "pizza";
-  if (c.includes("soft drink")) return "soft-drinks";
-  return "more";
+  return c.replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "other";
 }
 
 function buildVariantsFromDbRow(row) {
